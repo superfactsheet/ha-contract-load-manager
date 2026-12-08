@@ -8,14 +8,7 @@ import voluptuous as vol
 
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, OptionsFlow
-from homeassistant.const import (
-    CONF_NAME,
-    PERCENTAGE,
-    UnitOfElectricCurrent,
-    UnitOfElectricPotential,
-    UnitOfPower,
-    UnitOfTime,
-)
+from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.selector import (
@@ -116,7 +109,7 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     max=50,
                     step=0.5,
                     mode=NumberSelectorMode.SLIDER,
-                    unit_of_measurement=PERCENTAGE,
+                    unit_of_measurement="%",
                 )
             ),
             vol.Required(
@@ -128,7 +121,7 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     max=50,
                     step=0.5,
                     mode=NumberSelectorMode.SLIDER,
-                    unit_of_measurement=PERCENTAGE,
+                    unit_of_measurement="%",
                 )
             ),
             vol.Required(
@@ -139,7 +132,7 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     max=300,
                     step=5,
                     mode=NumberSelectorMode.BOX,
-                    unit_of_measurement=UnitOfTime.SECONDS,
+                    unit_of_measurement="s",
                 )
             ),
             vol.Required(
@@ -151,7 +144,7 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     max=600,
                     step=5,
                     mode=NumberSelectorMode.BOX,
-                    unit_of_measurement=UnitOfTime.SECONDS,
+                    unit_of_measurement="s",
                 )
             ),
             vol.Required(
@@ -162,7 +155,7 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     max=3600,
                     step=10,
                     mode=NumberSelectorMode.BOX,
-                    unit_of_measurement=UnitOfTime.SECONDS,
+                    unit_of_measurement="s",
                 )
             ),
             vol.Required(
@@ -173,7 +166,7 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     max=300,
                     step=5,
                     mode=NumberSelectorMode.BOX,
-                    unit_of_measurement=UnitOfTime.SECONDS,
+                    unit_of_measurement="s",
                 )
             ),
             vol.Required(
@@ -193,7 +186,7 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     max=400,
                     step=1,
                     mode=NumberSelectorMode.BOX,
-                    unit_of_measurement=UnitOfElectricPotential.VOLT,
+                    unit_of_measurement="V",
                 )
             ),
             vol.Required(
@@ -209,7 +202,7 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     max=32,
                     step=1,
                     mode=NumberSelectorMode.BOX,
-                    unit_of_measurement=UnitOfElectricCurrent.AMP,
+                    unit_of_measurement="A",
                 )
             ),
             vol.Required(
@@ -220,7 +213,7 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     max=80,
                     step=1,
                     mode=NumberSelectorMode.BOX,
-                    unit_of_measurement=UnitOfElectricCurrent.AMP,
+                    unit_of_measurement="A",
                 )
             ),
             vol.Required(
@@ -231,7 +224,7 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     max=16,
                     step=1,
                     mode=NumberSelectorMode.BOX,
-                    unit_of_measurement=UnitOfElectricCurrent.AMP,
+                    unit_of_measurement="A",
                 )
             ),
             vol.Optional(
@@ -256,7 +249,7 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     max=10000,
                     step=10,
                     mode=NumberSelectorMode.BOX,
-                    unit_of_measurement=UnitOfPower.WATT,
+                    unit_of_measurement="W",
                 )
             ),
             vol.Optional(

@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "contract_load_manager"
-VERSION: Final = "1.0.0"
+VERSION: Final = "1.0.1"
 
 CONF_POWER_SENSOR: Final = "power_sensor"
 CONF_CONTRACT_LIMIT: Final = "contract_limit"

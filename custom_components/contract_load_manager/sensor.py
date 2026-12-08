@@ -9,11 +9,11 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import UnitOfApparentPower, UnitOfElectricCurrent
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
+    DOMAIN,
     STATE_DISABLED,
     STATE_OK,
     STATE_OVER_LIMIT,
@@ -40,7 +40,7 @@ SENSORS: tuple[SensorEntityDescription, ...] = (
         key="target_amps",
         translation_key="target_amps",
         device_class=SensorDeviceClass.CURRENT,
-        native_unit_of_measurement=UnitOfElectricCurrent.AMP,
+        native_unit_of_measurement="A",
         state_class=SensorStateClass.MEASUREMENT,
     ),
 )
@@ -52,7 +52,9 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the sensors from a config entry."""
-    coordinator: ContractLoadCoordinator = entry.runtime_data
+    coordinator: ContractLoadCoordinator = (
+        getattr(entry, "runtime_data", None) or hass.data[DOMAIN][entry.entry_id]
+    )
     async_add_entities(
         ContractLoadSensor(coordinator, description) for description in SENSORS
     )
@@ -101,7 +103,7 @@ class ContractLoadSensor(ContractLoadManagerEntity, SensorEntity):
     def device_class(self) -> SensorDeviceClass | None:
         """Return the device class of the available power sensor."""
         if self.entity_description.key == "available_power":
-            if self.coordinator.unit == UnitOfApparentPower.VOLT_AMPERE:
+            if self.coordinator.unit == "VA":
                 return SensorDeviceClass.APPARENT_POWER
             return SensorDeviceClass.POWER
         return super().device_class

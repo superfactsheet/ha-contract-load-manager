@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
 from datetime import timedelta
 from math import floor
 from time import monotonic
+from typing import Any
 
 from homeassistant.const import (
     ATTR_UNIT_OF_MEASUREMENT,
@@ -104,6 +106,9 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
         )
         self.charger_power_sensor: str | None = cfg.get(CONF_CHARGER_POWER_SENSOR) or None
 
+        coordinator_kwargs: dict[str, Any] = {}
+        if "config_entry" in inspect.signature(DataUpdateCoordinator.__init__).parameters:
+            coordinator_kwargs["config_entry"] = entry
         super().__init__(
             hass,
             _LOGGER,
@@ -111,6 +116,7 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
             update_interval=timedelta(
                 seconds=float(cfg.get(CONF_POLL_INTERVAL, DEFAULT_POLL_INTERVAL))
             ),
+            **coordinator_kwargs,
         )
 
         self.power: float | None = None

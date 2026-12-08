@@ -4,10 +4,13 @@
   "codeowners": [
     "@superfactsheet"
   ],
+  "categories": [
+    "energy"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/superfactsheet/ha-contract-load-manager",
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/superfactsheet/ha-contract-load-manager/issues",
-  "version": "1.0.0"
+  "version": "1.0.1"
 }

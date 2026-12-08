@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .const import DOMAIN
 from .coordinator import ContractLoadCoordinator
 from .entity import ContractLoadManagerEntity
 
@@ -29,7 +30,9 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the binary sensors from a config entry."""
-    coordinator: ContractLoadCoordinator = entry.runtime_data
+    coordinator: ContractLoadCoordinator = (
+        getattr(entry, "runtime_data", None) or hass.data[DOMAIN][entry.entry_id]
+    )
     async_add_entities(
         OverLimitBinarySensor(coordinator, description) for description in BINARY_SENSORS
     )
