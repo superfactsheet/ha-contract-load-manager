@@ -1,0 +1,112 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Contract Load Manager",
+        "description": "Keep your instantaneous power consumption below your electricity contract limit by shedding and restoring controllable loads (EV charging amps, home battery AC input).",
+        "data": {
+          "name": "Name",
+          "power_sensor": "Instantaneous power sensor (Linky SINSTS/PAPP in VA, or a Shelly/CT clamp in W)",
+          "contract_limit": "Contract limit, in the SAME unit as the power sensor (e.g. 9000 for a 9 kVA contract with a VA sensor)",
+          "safety_margin_percent": "Safety margin below the limit (%)",
+          "restore_hysteresis_percent": "Extra drop below the limit required before restoring loads (%)",
+          "poll_interval": "Polling interval of the power sensor (s)",
+          "over_limit_delay": "Time above the limit before shedding loads (s)",
+          "restore_delay": "Time below the restore threshold before restoring loads (s)",
+          "write_cooldown": "Minimum delay between two writes to the same load (s)",
+          "control_mode": "Tesla charging control mode",
+          "voltage": "Mains voltage (V)",
+          "phases": "Number of phases",
+          "min_amps": "Minimum charging amps (A)",
+          "max_amps": "Maximum charging amps (A)",
+          "amps_step": "Amps removed at each step in step mode (A)",
+          "tesla_amps_entity": "Tesla charging amps number entity, e.g. number.my_car_charging_amps (optional)",
+          "tesla_switch_entity": "Tesla charging switch entity, e.g. switch.my_car_charging (optional)",
+          "tesla_stop_below_min": "Stop Tesla charging when the target goes below the minimum amps",
+          "zendure_power_entity": "Zendure AC input limit number entity, e.g. number.solarflow_2400_ac_plus_input_limit in W (optional)",
+          "zendure_min_power": "Zendure AC input limit while shedding (W, 0 stops AC charging)",
+          "charger_power_sensor": "EV charger power sensor (needed for proportional mode, optional)"
+        },
+        "data_description": {
+          "power_sensor": "Use the Linky apparent power (SINSTS/PAPP, VA) if you have a TIC reader: this is what trips the breaker.",
+          "contract_limit": "9 kVA -> 9000 with a VA sensor; with a W sensor use the equivalent in W.",
+          "control_mode": "step: reduce amps in steps when over the limit. proportional: continuously set amps to the available headroom (requires the charger power sensor)."
+        }
+      }
+    },
+    "error": {
+      "invalid_entity": "One of the entity IDs is not valid."
+    },
+    "abort": {
+      "already_configured": "This power sensor is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Contract Load Manager options",
+        "data": {
+          "name": "Name",
+          "power_sensor": "Instantaneous power sensor",
+          "contract_limit": "Contract limit (same unit as the power sensor)",
+          "safety_margin_percent": "Safety margin below the limit (%)",
+          "restore_hysteresis_percent": "Extra drop before restoring loads (%)",
+          "poll_interval": "Polling interval (s)",
+          "over_limit_delay": "Time above the limit before shedding (s)",
+          "restore_delay": "Time below the threshold before restoring (s)",
+          "write_cooldown": "Minimum delay between two writes (s)",
+          "control_mode": "Tesla charging control mode",
+          "voltage": "Mains voltage (V)",
+          "phases": "Number of phases",
+          "min_amps": "Minimum charging amps (A)",
+          "max_amps": "Maximum charging amps (A)",
+          "amps_step": "Amps removed at each step (A)",
+          "tesla_amps_entity": "Tesla charging amps number entity (optional)",
+          "tesla_switch_entity": "Tesla charging switch entity (optional)",
+          "tesla_stop_below_min": "Stop Tesla charging below the minimum amps",
+          "zendure_power_entity": "Zendure AC input limit number entity in W (optional)",
+          "zendure_min_power": "Zendure AC input limit while shedding (W)",
+          "charger_power_sensor": "EV charger power sensor (optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_entity": "One of the entity IDs is not valid."
+    }
+  },
+  "selector": {
+    "control_mode": {
+      "options": {
+        "step": "Step (reduce amps in steps)",
+        "proportional": "Proportional (real-time amps)"
+      }
+    }
+  },
+  "services": {
+    "evaluate": {
+      "name": "Evaluate now",
+      "description": "Force an immediate evaluation of the contract limit and controllable loads."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "available_power": { "name": "Available power" },
+      "status": {
+        "name": "Status",
+        "state": {
+          "ok": "OK",
+          "over_limit": "Over limit",
+          "shedding": "Shedding loads",
+          "disabled": "Disabled"
+        }
+      },
+      "target_amps": { "name": "Target charging amps" }
+    },
+    "binary_sensor": {
+      "over_limit": { "name": "Over contract limit" }
+    },
+    "switch": {
+      "enabled": { "name": "Enabled" }
+    }
+  }
+}

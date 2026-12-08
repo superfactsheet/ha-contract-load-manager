@@ -1,0 +1,112 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Contract Load Manager",
+        "description": "Garde ta consommation instantanée sous la limite de ton contrat électrique en délestant puis restaurant les charges pilotables (ampères de charge Tesla, entrée AC de la batterie Zendure).",
+        "data": {
+          "name": "Nom",
+          "power_sensor": "Capteur de puissance instantanée (Linky SINSTS/PAPP en VA, ou pince Shelly/CT en W)",
+          "contract_limit": "Limite du contrat, dans la MÊME unité que le capteur de puissance (ex. 9000 pour un contrat 9 kVA avec un capteur en VA)",
+          "safety_margin_percent": "Marge de sécurité sous la limite (%)",
+          "restore_hysteresis_percent": "Baisse supplémentaire sous la limite avant de restaurer les charges (%)",
+          "poll_interval": "Intervalle de lecture du capteur de puissance (s)",
+          "over_limit_delay": "Temps au-dessus de la limite avant délestage (s)",
+          "restore_delay": "Temps sous le seuil avant restauration des charges (s)",
+          "write_cooldown": "Délai minimum entre deux écritures sur la même charge (s)",
+          "control_mode": "Mode de pilotage de la charge Tesla",
+          "voltage": "Tension secteur (V)",
+          "phases": "Nombre de phases",
+          "min_amps": "Ampères de charge minimum (A)",
+          "max_amps": "Ampères de charge maximum (A)",
+          "amps_step": "Ampères retirés à chaque palier en mode step (A)",
+          "tesla_amps_entity": "Entité number des ampères de charge Tesla, ex. number.ma_voiture_charging_amps (optionnel)",
+          "tesla_switch_entity": "Entité switch de charge Tesla, ex. switch.ma_voiture_charging (optionnel)",
+          "tesla_stop_below_min": "Arrêter la charge Tesla quand la cible passe sous le minimum d'ampères",
+          "zendure_power_entity": "Entité number de la limite d'entrée AC Zendure, ex. number.solarflow_2400_ac_plus_input_limit en W (optionnel)",
+          "zendure_min_power": "Limite d'entrée AC Zendure pendant le délestage (W, 0 coupe la charge AC)",
+          "charger_power_sensor": "Capteur de puissance du chargeur VE (nécessaire pour le mode proportionnel, optionnel)"
+        },
+        "data_description": {
+          "power_sensor": "Avec un lecteur TIC Linky, utilise la puissance apparente (SINSTS/PAPP, VA) : c'est elle qui fait couper le disjoncteur.",
+          "contract_limit": "9 kVA -> 9000 avec un capteur en VA ; avec un capteur en W, mets l'équivalent en W.",
+          "control_mode": "step : réduit les ampères par paliers au-dessus de la limite. proportional : règle les ampères en continu selon la marge disponible (nécessite le capteur de puissance du chargeur)."
+        }
+      }
+    },
+    "error": {
+      "invalid_entity": "L'un des entity IDs saisis n'est pas valide."
+    },
+    "abort": {
+      "already_configured": "Ce capteur de puissance est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options de Contract Load Manager",
+        "data": {
+          "name": "Nom",
+          "power_sensor": "Capteur de puissance instantanée",
+          "contract_limit": "Limite du contrat (même unité que le capteur)",
+          "safety_margin_percent": "Marge de sécurité sous la limite (%)",
+          "restore_hysteresis_percent": "Baisse supplémentaire avant restauration (%)",
+          "poll_interval": "Intervalle de lecture (s)",
+          "over_limit_delay": "Temps au-dessus de la limite avant délestage (s)",
+          "restore_delay": "Temps sous le seuil avant restauration (s)",
+          "write_cooldown": "Délai minimum entre deux écritures (s)",
+          "control_mode": "Mode de pilotage de la charge Tesla",
+          "voltage": "Tension secteur (V)",
+          "phases": "Nombre de phases",
+          "min_amps": "Ampères minimum (A)",
+          "max_amps": "Ampères maximum (A)",
+          "amps_step": "Ampères retirés à chaque palier (A)",
+          "tesla_amps_entity": "Entité number des ampères Tesla (optionnel)",
+          "tesla_switch_entity": "Entité switch de charge Tesla (optionnel)",
+          "tesla_stop_below_min": "Arrêter la charge Tesla sous le minimum d'ampères",
+          "zendure_power_entity": "Entité number de la limite AC Zendure en W (optionnel)",
+          "zendure_min_power": "Limite AC Zendure pendant le délestage (W)",
+          "charger_power_sensor": "Capteur de puissance du chargeur VE (optionnel)"
+        }
+      }
+    },
+    "error": {
+      "invalid_entity": "L'un des entity IDs saisis n'est pas valide."
+    }
+  },
+  "selector": {
+    "control_mode": {
+      "options": {
+        "step": "Paliers (réduit les ampères par étapes)",
+        "proportional": "Proportionnel (ampères en temps réel)"
+      }
+    }
+  },
+  "services": {
+    "evaluate": {
+      "name": "Évaluer maintenant",
+      "description": "Force une évaluation immédiate de la limite de contrat et des charges pilotables."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "available_power": { "name": "Puissance disponible" },
+      "status": {
+        "name": "État",
+        "state": {
+          "ok": "OK",
+          "over_limit": "Au-dessus de la limite",
+          "shedding": "Délestage en cours",
+          "disabled": "Désactivé"
+        }
+      },
+      "target_amps": { "name": "Ampères de charge cibles" }
+    },
+    "binary_sensor": {
+      "over_limit": { "name": "Limite de contrat dépassée" }
+    },
+    "switch": {
+      "enabled": { "name": "Activé" }
+    }
+  }
+}
