@@ -26,7 +26,7 @@ Every `poll_interval` seconds the integration reads the configured power sensor 
 1. if power ≥ `contract_limit × (1 − safety_margin/100)` for `over_limit_delay` seconds → **shed**:
    - Zendure `input_limit` → `zendure_min_power` (default `0`);
    - Tesla amps → reduced by `amps_step` per cycle down to `min_amps` (**step** mode), or set directly to
-     the amps that fit in the remaining headroom (**proportional** mode, needs the charger power sensor);
+     the amps that fit in the remaining headroom (**proportional** mode);
      if the target goes below `min_amps` and `tesla_stop_below_min` is on, charging is stopped via the switch;
 2. if power ≤ `contract_limit × (1 − (safety_margin + restore_hysteresis)/100)` for `restore_delay` seconds →
    **restore**: the Zendure input limit goes back to the value it had before shedding, and the Tesla amps
@@ -36,9 +36,11 @@ Every `poll_interval` seconds the integration reads the configured power sensor 
    `amps_step` per poll in step mode, directly in proportional mode) toward that same maximum affordable
    value, so the charge climbs back to `max_amps` as soon as headroom allows it.
 
-The charger draw is read from the charger power sensor when configured, otherwise estimated from the
-current amps × voltage × phases. Writes to the same load are rate-limited by `write_cooldown` to avoid
-hammering the Tesla Fleet API or the Zendure integration.
+The charger draw is read from the charger power sensor when it reports a positive value, otherwise it is
+estimated from the current amps × voltage × phases while the car is charging (charging switch on). This
+matters: the headroom usable for *more* amps is `effective_limit − (total power − current charger draw)`,
+so the current charge is always credited. Writes to the same load are rate-limited by `write_cooldown`
+to avoid hammering the Tesla Fleet API or the Zendure integration.
 
 ## Installation
 
@@ -59,7 +61,7 @@ hammering the Tesla Fleet API or the Zendure integration.
 | Tesla switch entity | `switch.<car>_charging` |
 | Zendure power entity | `number.solarflow_2400_ac_plus_input_limit` (W, Zendure-HA) |
 | Zendure actual power entity | Zendure battery charging power sensor in W (Zendure-HA), optional |
-| Charger power sensor | wall connector / charger power sensor, required for **proportional** mode |
+| Charger power sensor | wall connector / charger power sensor, optional but recommended |
 
 ## Entities created
 

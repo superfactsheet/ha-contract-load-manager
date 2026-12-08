@@ -256,28 +256,37 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
                 if current_amps is not None and self.target_amps is None:
                     self.target_amps = int(current_amps)
 
-    def _house_power(self, power: float) -> float:
-        """Total power minus the EV charger draw, if a charger sensor is set."""
-        if self.charger_power_sensor:
-            charger = _as_float(self.hass.states.get(self.charger_power_sensor))
-            if charger is not None and charger > 0:
-                return power - charger
-        return power
+    def _charger_draw(self) -> float:
+        """Current EV charger draw in W.
 
-    def _charger_draw(self, per_phase: float) -> float:
-        """Current EV charger draw: charger sensor if available, else amps estimate."""
+        Uses the charger power sensor when it reports a positive value; otherwise
+        falls back to the current amps x voltage x phases while the car is
+        charging (charging switch on, or no charging switch configured).
+        """
+        per_phase = self.voltage * self.phases
+        draw = 0.0
         if self.charger_power_sensor:
-            charger = _as_float(self.hass.states.get(self.charger_power_sensor))
-            if charger is not None:
-                return max(charger, 0.0)
-        current = _as_float(
-            self.hass.states.get(self.tesla_amps_entity)
-            if self.tesla_amps_entity
-            else None
-        )
-        if current is not None:
-            return max(current * per_phase, 0.0)
-        return 0.0
+            value = _as_float(self.hass.states.get(self.charger_power_sensor))
+            if value is not None:
+                draw = max(value, 0.0)
+        if draw <= 0 and per_phase > 0:
+            charging = True
+            if self.tesla_switch_entity:
+                switch = self.hass.states.get(self.tesla_switch_entity)
+                charging = switch is not None and switch.state == "on"
+            if charging:
+                current = _as_float(
+                    self.hass.states.get(self.tesla_amps_entity)
+                    if self.tesla_amps_entity
+                    else None
+                )
+                if current is not None:
+                    draw = max(draw, current * per_phase)
+        return draw
+
+    def _house_power(self, power: float) -> float:
+        """Total power minus the EV charger draw."""
+        return power - self._charger_draw()
 
     def _proportional_target(self, power: float) -> int:
         """Amps that fit in the remaining headroom (voltage x phases)."""
@@ -291,13 +300,14 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
     def _max_affordable_amps(self, power: float) -> int:
         """Highest charging amps that still fit under the effective limit.
 
-        The charger draw is taken from the charger power sensor when available,
-        otherwise estimated from the current amps x voltage x phases.
+        The charger draw is taken from the charger power sensor when it reports a
+        positive value, otherwise estimated from the current amps x voltage x
+        phases while the car is charging.
         """
         per_phase = self.voltage * self.phases
         if per_phase <= 0:
             return self.max_amps
-        charger = self._charger_draw(per_phase)
+        charger = self._charger_draw()
         headroom = self.effective_limit - (power - charger)
         affordable = int(floor(headroom / per_phase))
         return max(self.min_amps, min(self.max_amps, affordable))
