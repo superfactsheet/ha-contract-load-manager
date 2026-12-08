@@ -24,6 +24,7 @@
           "tesla_switch_entity": "Entité switch de charge Tesla, ex. switch.ma_voiture_charging (optionnel)",
           "tesla_stop_below_min": "Arrêter la charge Tesla quand la cible passe sous le minimum d'ampères",
           "zendure_power_entity": "Entité number de la limite d'entrée AC Zendure, ex. number.solarflow_2400_ac_plus_input_limit en W (optionnel)",
+          "zendure_actual_power_entity": "Capteur de puissance de charge de la batterie Zendure (W), ex. sensor.solarflow_ac_input_power (optionnel)",
           "zendure_min_power": "Limite d'entrée AC Zendure pendant le délestage (W, 0 coupe la charge AC)",
           "charger_power_sensor": "Capteur de puissance du chargeur VE (nécessaire pour le mode proportionnel, optionnel)"
         },
@@ -65,6 +66,7 @@
           "tesla_switch_entity": "Entité switch de charge Tesla (optionnel)",
           "tesla_stop_below_min": "Arrêter la charge Tesla sous le minimum d'ampères",
           "zendure_power_entity": "Entité number de la limite AC Zendure en W (optionnel)",
+          "zendure_actual_power_entity": "Capteur de puissance de charge Zendure en W (optionnel)",
           "zendure_min_power": "Limite AC Zendure pendant le délestage (W)",
           "charger_power_sensor": "Capteur de puissance du chargeur VE (optionnel)"
         }
@@ -100,7 +102,8 @@
           "disabled": "Désactivé"
         }
       },
-      "target_amps": { "name": "Ampères de charge cibles" }
+      "target_amps": { "name": "Ampères de charge cibles" },
+      "zendure_power": { "name": "Puissance de charge Zendure" }
     },
     "binary_sensor": {
       "over_limit": { "name": "Limite de contrat dépassée" },

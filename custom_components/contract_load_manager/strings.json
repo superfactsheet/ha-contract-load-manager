@@ -24,6 +24,7 @@
           "tesla_switch_entity": "Tesla charging switch entity, e.g. switch.my_car_charging (optional)",
           "tesla_stop_below_min": "Stop Tesla charging when the target goes below the minimum amps",
           "zendure_power_entity": "Zendure AC input limit number entity, e.g. number.solarflow_2400_ac_plus_input_limit in W (optional)",
+          "zendure_actual_power_entity": "Zendure battery charging power sensor (W), e.g. sensor.solarflow_ac_input_power (optional)",
           "zendure_min_power": "Zendure AC input limit while shedding (W, 0 stops AC charging)",
           "charger_power_sensor": "EV charger power sensor (needed for proportional mode, optional)"
         },
@@ -65,6 +66,7 @@
           "tesla_switch_entity": "Tesla charging switch entity (optional)",
           "tesla_stop_below_min": "Stop Tesla charging below the minimum amps",
           "zendure_power_entity": "Zendure AC input limit number entity in W (optional)",
+          "zendure_actual_power_entity": "Zendure charging power sensor in W (optional)",
           "zendure_min_power": "Zendure AC input limit while shedding (W)",
           "charger_power_sensor": "EV charger power sensor (optional)"
         }
@@ -100,7 +102,8 @@
           "disabled": "Disabled"
         }
       },
-      "target_amps": { "name": "Target charging amps" }
+      "target_amps": { "name": "Target charging amps" },
+      "zendure_power": { "name": "Zendure charging power" }
     },
     "binary_sensor": {
       "over_limit": { "name": "Over contract limit" },

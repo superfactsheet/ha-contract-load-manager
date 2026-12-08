@@ -45,6 +45,7 @@ from .const import (
     CONF_TESLA_SWITCH_ENTITY,
     CONF_VOLTAGE,
     CONF_WRITE_COOLDOWN,
+    CONF_ZENDURE_ACTUAL_POWER_ENTITY,
     CONF_ZENDURE_MIN_POWER,
     CONF_ZENDURE_POWER_ENTITY,
     DEFAULT_AMPS_STEP,
@@ -69,6 +70,7 @@ OPTIONAL_TEXT_ENTITY_KEYS = (
     CONF_TESLA_AMPS_ENTITY,
     CONF_TESLA_SWITCH_ENTITY,
     CONF_ZENDURE_POWER_ENTITY,
+    CONF_ZENDURE_ACTUAL_POWER_ENTITY,
 )
 
 
@@ -239,6 +241,10 @@ def _build_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
             ): BooleanSelector(),
             vol.Optional(
                 CONF_ZENDURE_POWER_ENTITY, default=d(CONF_ZENDURE_POWER_ENTITY, "")
+            ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
+            vol.Optional(
+                CONF_ZENDURE_ACTUAL_POWER_ENTITY,
+                default=d(CONF_ZENDURE_ACTUAL_POWER_ENTITY, ""),
             ): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
             vol.Required(
                 CONF_ZENDURE_MIN_POWER,

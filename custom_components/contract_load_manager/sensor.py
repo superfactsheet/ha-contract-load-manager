@@ -45,6 +45,13 @@ SENSORS: tuple[SensorEntityDescription, ...] = (
         native_unit_of_measurement="A",
         state_class=SensorStateClass.MEASUREMENT,
     ),
+    SensorEntityDescription(
+        key="zendure_power",
+        translation_key="zendure_power",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement="W",
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
 )
 
 
@@ -92,6 +99,8 @@ class ContractLoadSensor(ContractLoadManagerEntity, SensorEntity):
             return self.coordinator.status
         if key == "target_amps":
             return self.coordinator.target_amps
+        if key == "zendure_power":
+            return self.coordinator.zendure_actual_power
         return None
 
     @property

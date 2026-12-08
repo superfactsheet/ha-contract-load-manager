@@ -3,7 +3,7 @@
 from typing import Final
 
 DOMAIN: Final = "contract_load_manager"
-VERSION: Final = "1.1.0"
+VERSION: Final = "1.2.0"
 
 CONF_POWER_SENSOR: Final = "power_sensor"
 CONF_CONTRACT_LIMIT: Final = "contract_limit"
@@ -23,6 +23,7 @@ CONF_TESLA_AMPS_ENTITY: Final = "tesla_amps_entity"
 CONF_TESLA_SWITCH_ENTITY: Final = "tesla_switch_entity"
 CONF_TESLA_STOP_BELOW_MIN: Final = "tesla_stop_below_min"
 CONF_ZENDURE_POWER_ENTITY: Final = "zendure_power_entity"
+CONF_ZENDURE_ACTUAL_POWER_ENTITY: Final = "zendure_actual_power_entity"
 CONF_ZENDURE_MIN_POWER: Final = "zendure_min_power"
 CONF_CHARGER_POWER_SENSOR: Final = "charger_power_sensor"
 
