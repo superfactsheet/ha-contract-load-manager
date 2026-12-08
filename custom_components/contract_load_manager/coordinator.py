@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import inspect
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from math import floor
 from time import monotonic
 from typing import Any
@@ -124,7 +124,11 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
         self.status: str = STATE_OK
         self.enabled: bool = True
         self.shedding: bool = False
+        self.tesla_shedding: bool = False
+        self.zendure_shedding: bool = False
         self.target_amps: int | None = None
+        self.last_shed_at: str | None = None
+        self.last_restore_at: str | None = None
 
         self._over_since: float | None = None
         self._under_since: float | None = None
@@ -153,6 +157,38 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
         if self.power is None:
             return None
         return self.effective_limit - self.power
+
+    @property
+    def diagnostic_attributes(self) -> dict[str, Any]:
+        """Shedding details exposed as attributes of the status sensor."""
+        tesla_current = _as_float(
+            self.hass.states.get(self.tesla_amps_entity) if self.tesla_amps_entity else None
+        )
+        zendure_current = _as_float(
+            self.hass.states.get(self.zendure_power_entity)
+            if self.zendure_power_entity
+            else None
+        )
+        return {
+            "power": self.power,
+            "unit": self.unit,
+            "contract_limit": self.contract_limit,
+            "effective_limit": self.effective_limit,
+            "restore_threshold": self.restore_threshold,
+            "control_mode": self.control_mode,
+            "tesla_amps_entity": self.tesla_amps_entity,
+            "tesla_current_amps": tesla_current,
+            "tesla_target_amps": self.target_amps,
+            "tesla_shedding": self.tesla_shedding,
+            "tesla_amps_before_shed": self._saved_tesla_amps,
+            "tesla_charging_stopped": self._tesla_stopped_by_us,
+            "zendure_power_entity": self.zendure_power_entity,
+            "zendure_current_limit": zendure_current,
+            "zendure_shedding": self.zendure_shedding,
+            "zendure_limit_before_shed": self._saved_zendure_power,
+            "last_shed_at": self.last_shed_at,
+            "last_restore_at": self.last_restore_at,
+        }
 
     async def _async_update_data(self) -> float:
         """Fetch the power sensor and run the control logic."""
@@ -188,7 +224,7 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
                     if self._under_since is None:
                         self._under_since = now
                     if now - self._under_since >= self.restore_delay:
-                        await self._async_restore(now)
+                        await self._async_restore(power, now)
                 else:
                     self._under_since = None
             else:
@@ -219,6 +255,30 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
         target = int(floor(available / per_phase))
         return max(0, min(self.max_amps, target))
 
+    def _max_affordable_amps(self, power: float) -> int:
+        """Highest charging amps that still fit under the effective limit.
+
+        The charger draw is taken from the charger power sensor when available,
+        otherwise estimated from the current amps x voltage x phases.
+        """
+        per_phase = self.voltage * self.phases
+        if per_phase <= 0:
+            return self.max_amps
+        charger = 0.0
+        if self.charger_power_sensor:
+            charger = _as_float(self.hass.states.get(self.charger_power_sensor)) or 0.0
+        else:
+            current = _as_float(
+                self.hass.states.get(self.tesla_amps_entity)
+                if self.tesla_amps_entity
+                else None
+            )
+            if current is not None:
+                charger = current * per_phase
+        headroom = self.effective_limit - (power - max(charger, 0.0))
+        affordable = int(floor(headroom / per_phase))
+        return max(self.min_amps, min(self.max_amps, affordable))
+
     async def _async_modulate(self, power: float, now: float) -> None:
         """Proportional mode: continuously match amps to available power."""
         target = self._proportional_target(power)
@@ -230,12 +290,15 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
 
     async def _async_shed(self, power: float, now: float) -> None:
         """Reduce controllable loads because the limit is reached."""
+        if not self.shedding:
+            self.last_shed_at = datetime.now(timezone.utc).isoformat()
         self.shedding = True
         self.status = STATE_SHEDDING
 
         if self.zendure_power_entity:
             current = _as_float(self.hass.states.get(self.zendure_power_entity))
             if current is not None:
+                self.zendure_shedding = True
                 if not self._zendure_reduced_by_us:
                     self._saved_zendure_power = current
                     self._zendure_reduced_by_us = True
@@ -251,6 +314,7 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
         if self.tesla_amps_entity:
             current = _as_float(self.hass.states.get(self.tesla_amps_entity))
             if current is not None:
+                self.tesla_shedding = True
                 if self._saved_tesla_amps is None:
                     self._saved_tesla_amps = current
                 if self.control_mode == MODE_PROPORTIONAL:
@@ -265,11 +329,14 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
                 self.target_amps = target
                 await self._async_write_tesla_amps(float(target), now, current)
 
-    async def _async_restore(self, now: float) -> None:
-        """Restore the loads to their previous values."""
+    async def _async_restore(self, power: float, now: float) -> None:
+        """Restore the loads, raising the EV charge to the maximum affordable."""
         _LOGGER.info("Restoring loads below restore threshold")
         self.shedding = False
+        self.tesla_shedding = False
+        self.zendure_shedding = False
         self.status = STATE_OK
+        self.last_restore_at = datetime.now(timezone.utc).isoformat()
         self._over_since = None
         self._under_since = None
 
@@ -289,23 +356,20 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
             await self._async_turn(self.tesla_switch_entity, True)
             self._tesla_stopped_by_us = False
 
-        if (
-            self._saved_tesla_amps is not None
-            and self.tesla_amps_entity
-            and now - self._last_amps_write >= self.write_cooldown
-        ):
-            await self._async_set_number(
-                self.tesla_amps_entity, self._saved_tesla_amps
+        if self.tesla_amps_entity:
+            target = self._max_affordable_amps(power)
+            if now - self._last_amps_write >= self.write_cooldown:
+                await self._async_set_number(self.tesla_amps_entity, float(target))
+                self._last_amps_write = now
+            self.target_amps = target
+        else:
+            current = _as_float(
+                self.hass.states.get(self.tesla_amps_entity)
+                if self.tesla_amps_entity
+                else None
             )
-            self._last_amps_write = now
+            self.target_amps = int(current) if current is not None else None
         self._saved_tesla_amps = None
-
-        current = _as_float(
-            self.hass.states.get(self.tesla_amps_entity)
-            if self.tesla_amps_entity
-            else None
-        )
-        self.target_amps = int(current) if current is not None else None
 
     async def _async_write_tesla_amps(
         self, value: float, now: float, current: float | None = None

@@ -11,12 +11,13 @@ sheds, then restores, your controllable loads:
 
 Typical use case: you cannot shed your heating, so when the Linky apparent power (`SINSTS`/`PAPP`, in VA)
 approaches the subscribed power (e.g. 9 kVA), the integration lowers the Tesla amps and the Zendure AC
-input; as soon as consumption drops back under the limit (with hysteresis), both are restored to their
-previous values.
+input; as soon as consumption drops back under the limit (with hysteresis), the Zendure limit is restored
+to its previous value and the **Tesla charge is raised to the maximum amps that still fit under the
+limit** (capped by `max_amps`).
 
 > 🇫🇷 En résumé : surveille la puissance instantanée (Linky TIC en VA ou capteur W), et si elle atteint la
-> limite du contrat, réduit la charge de la Tesla (ampères) et de la batterie Zendure (input AC), puis les
-> remet dès que la conso redescend.
+> limite du contrat, réduit la charge de la Tesla (ampères) et de la batterie Zendure (input AC). Dès que la
+> conso redescend, la Zendure revient à sa valeur d'avant et la Tesla **remonte au maximum possible**.
 
 ## How it works
 
@@ -28,7 +29,10 @@ Every `poll_interval` seconds the integration reads the configured power sensor 
      the amps that fit in the remaining headroom (**proportional** mode, needs the charger power sensor);
      if the target goes below `min_amps` and `tesla_stop_below_min` is on, charging is stopped via the switch;
 2. if power ≤ `contract_limit × (1 − (safety_margin + restore_hysteresis)/100)` for `restore_delay` seconds →
-   **restore**: Zendure input limit and Tesla amps/charging are set back to the values they had before shedding.
+   **restore**: the Zendure input limit goes back to the value it had before shedding, and the Tesla amps
+   are set to the **maximum affordable**: `floor((effective_limit − house power) / (voltage × phases))`,
+   clamped between `min_amps` and `max_amps` (the charger draw is read from the charger power sensor when
+   configured, otherwise estimated from the current amps).
 
 Writes to the same load are rate-limited by `write_cooldown` to avoid hammering the Tesla Fleet API or the
 Zendure integration.
@@ -56,9 +60,14 @@ Zendure integration.
 ## Entities created
 
 - `sensor.<name>_available_power` — headroom left before the effective limit (same unit as the power sensor);
-- `sensor.<name>_status` — `ok` / `over_limit` / `shedding` / `disabled`;
+- `sensor.<name>_status` — `ok` / `over_limit` / `shedding` / `disabled`, **with shedding details as
+  attributes**: current power, effective limit, restore threshold, Tesla current/target amps and whether
+  Tesla is being shed (plus amps before shed / charging stopped), Zendure current limit and whether it is
+  being shed (plus limit before shed), and the `last_shed_at` / `last_restore_at` timestamps;
 - `sensor.<name>_target_amps` — amps currently targeted for the EV;
 - `binary_sensor.<name>_over_limit` — on when the effective limit is exceeded;
+- `binary_sensor.<name>_tesla_shedding` — on while the Tesla charge is reduced/stopped by the manager;
+- `binary_sensor.<name>_zendure_shedding` — on while the Zendure AC input is reduced by the manager;
 - `switch.<name>_enabled` — master switch (loads are left untouched when off).
 
 ## Services
@@ -71,6 +80,7 @@ Zendure integration.
 - Tesla commands go through the Fleet API and need the car awake; failures are logged, not fatal.
 - With Zendure, prefer a mode where the Zendure app/manager does not fight the `input_limit` (e.g. avoid
   Smart Charging overriding it), and note `input_limit = 0` stops AC (grid) charging.
-- Previous load values are kept in memory: after a Home Assistant restart mid-shed, current values are used
-  as the new baseline.
+- Values from before a shed are kept in memory for information, but on restore the Tesla is raised to the
+  maximum affordable amps (not necessarily its previous value); after a Home Assistant restart mid-shed,
+  current values are used as the new baseline.
 - The integration never touches loads when its own switch is off.

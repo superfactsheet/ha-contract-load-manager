@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -107,3 +109,10 @@ class ContractLoadSensor(ContractLoadManagerEntity, SensorEntity):
                 return SensorDeviceClass.APPARENT_POWER
             return SensorDeviceClass.POWER
         return super().device_class
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Expose shedding details as attributes of the status sensor."""
+        if self.entity_description.key == "status":
+            return self.coordinator.diagnostic_attributes
+        return None

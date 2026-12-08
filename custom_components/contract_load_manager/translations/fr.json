@@ -103,7 +103,9 @@
       "target_amps": { "name": "Ampères de charge cibles" }
     },
     "binary_sensor": {
-      "over_limit": { "name": "Limite de contrat dépassée" }
+      "over_limit": { "name": "Limite de contrat dépassée" },
+      "tesla_shedding": { "name": "Délestage Tesla" },
+      "zendure_shedding": { "name": "Délestage Zendure" }
     },
     "switch": {
       "enabled": { "name": "Activé" }

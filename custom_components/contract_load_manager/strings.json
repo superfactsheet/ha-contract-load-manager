@@ -103,7 +103,9 @@
       "target_amps": { "name": "Target charging amps" }
     },
     "binary_sensor": {
-      "over_limit": { "name": "Over contract limit" }
+      "over_limit": { "name": "Over contract limit" },
+      "tesla_shedding": { "name": "Tesla load shedding" },
+      "zendure_shedding": { "name": "Zendure load shedding" }
     },
     "switch": {
       "enabled": { "name": "Enabled" }
