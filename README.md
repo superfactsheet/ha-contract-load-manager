@@ -36,11 +36,13 @@ Every `poll_interval` seconds the integration reads the configured power sensor 
    `amps_step` per poll in step mode, directly in proportional mode) toward that same maximum affordable
    value, so the charge climbs back to `max_amps` as soon as headroom allows it.
 
-The charger draw is read from the charger power sensor when it reports a positive value, otherwise it is
-estimated from the current amps × voltage × phases while the car is charging (charging switch on). This
-matters: the headroom usable for *more* amps is `effective_limit − (total power − current charger draw)`,
-so the current charge is always credited. Writes to the same load are rate-limited by `write_cooldown`
-to avoid hammering the Tesla Fleet API or the Zendure integration.
+The charger draw is credited so the current charge always counts toward the limit: it is the **larger of**
+the charger power sensor (when it reports a positive value) and the current amps × voltage × phases while
+the car is charging (charging switch on; if the switch state is unknown, positive amps count as charging).
+The headroom usable for *more* amps is `effective_limit − (total power − charger draw)`. The value used is
+exposed as the `charger_draw` attribute of the status sensor, along with `house_power` and `ev_headroom`.
+Writes to the same load are rate-limited by `write_cooldown` to avoid hammering the Tesla Fleet API or the
+Zendure integration.
 
 ## Installation
 
@@ -66,11 +68,11 @@ to avoid hammering the Tesla Fleet API or the Zendure integration.
 ## Entities created
 
 - `sensor.<name>_available_power` — headroom left before the effective limit (same unit as the power sensor);
-- `sensor.<name>_status` — `ok` / `over_limit` / `shedding` / `disabled`, **with shedding details as
-  attributes**: current power, effective limit, restore threshold, Tesla current/target amps and whether
-  Tesla is being shed (plus amps before shed / charging stopped), Zendure current limit, actual charging
-  power and whether it is being shed (plus limit before shed), and the `last_shed_at` / `last_restore_at`
-  timestamps;
+- `sensor.<name>_status` — `ok` / `over_limit` / `shedding` / `disabled`, **with diagnostic attributes**:
+  current power, effective limit, restore threshold, `charger_draw` (charger power credited), `house_power`,
+  `ev_headroom`, Tesla current/target amps and whether Tesla is being shed (plus amps before shed /
+  charging stopped), Zendure current limit, actual charging power and whether it is being shed (plus limit
+  before shed), and the `last_shed_at` / `last_restore_at` timestamps;
 - `sensor.<name>_target_amps` — amps currently targeted for the EV;
 - `sensor.<name>_zendure_power` — current Zendure battery charging power in W (if the sensor is configured);
 - `binary_sensor.<name>_over_limit` — on when the effective limit is exceeded;

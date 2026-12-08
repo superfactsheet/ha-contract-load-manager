@@ -180,6 +180,7 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
             if self.zendure_power_entity
             else None
         )
+        charger_draw = self._charger_draw()
         return {
             "power": self.power,
             "unit": self.unit,
@@ -187,6 +188,12 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
             "effective_limit": self.effective_limit,
             "restore_threshold": self.restore_threshold,
             "control_mode": self.control_mode,
+            "charger_power_sensor": self.charger_power_sensor,
+            "charger_draw": charger_draw,
+            "house_power": (self.power - charger_draw) if self.power is not None else None,
+            "ev_headroom": (self.effective_limit - self.power + charger_draw)
+            if self.power is not None
+            else None,
             "tesla_amps_entity": self.tesla_amps_entity,
             "tesla_current_amps": tesla_current,
             "tesla_target_amps": self.target_amps,
@@ -259,9 +266,15 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
     def _charger_draw(self) -> float:
         """Current EV charger draw in W.
 
-        Uses the charger power sensor when it reports a positive value; otherwise
-        falls back to the current amps x voltage x phases while the car is
-        charging (charging switch on, or no charging switch configured).
+        Takes the larger of:
+        - the charger power sensor, when it reports a positive value;
+        - the current amps x voltage x phases while the car is charging.
+
+        The car is considered charging when the charging switch is on; if the
+        switch state is unknown/unavailable (or no switch is configured), any
+        positive configured amps count as charging. Overestimating the draw is
+        the safe direction: it only lowers the target amps, never exceeds the
+        limit.
         """
         per_phase = self.voltage * self.phases
         draw = 0.0
@@ -269,18 +282,17 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
             value = _as_float(self.hass.states.get(self.charger_power_sensor))
             if value is not None:
                 draw = max(value, 0.0)
-        if draw <= 0 and per_phase > 0:
-            charging = True
-            if self.tesla_switch_entity:
-                switch = self.hass.states.get(self.tesla_switch_entity)
-                charging = switch is not None and switch.state == "on"
-            if charging:
-                current = _as_float(
-                    self.hass.states.get(self.tesla_amps_entity)
-                    if self.tesla_amps_entity
-                    else None
-                )
-                if current is not None:
+        if per_phase > 0 and self.tesla_amps_entity:
+            current = _as_float(self.hass.states.get(self.tesla_amps_entity))
+            if current is not None and current > 0:
+                charging = True
+                if self.tesla_switch_entity:
+                    switch = self.hass.states.get(self.tesla_switch_entity)
+                    if switch is None or switch.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+                        charging = True
+                    else:
+                        charging = switch.state == "on"
+                if charging:
                     draw = max(draw, current * per_phase)
         return draw
 
@@ -300,9 +312,8 @@ class ContractLoadCoordinator(DataUpdateCoordinator[float]):
     def _max_affordable_amps(self, power: float) -> int:
         """Highest charging amps that still fit under the effective limit.
 
-        The charger draw is taken from the charger power sensor when it reports a
-        positive value, otherwise estimated from the current amps x voltage x
-        phases while the car is charging.
+        The charger draw is credited so the current charge counts toward the
+        limit: headroom = effective_limit - (total power - charger draw).
         """
         per_phase = self.voltage * self.phases
         if per_phase <= 0:
